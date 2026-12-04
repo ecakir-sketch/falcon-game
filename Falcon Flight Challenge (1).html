@@ -1,0 +1,332 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Falcon Flight Challenge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a whole-class advisory game on the smart board
+   IDEA the Falcons' own sunset sky; a falcon flies through answer gates over a canyon
+   PICTURE full-screen 3D flight scene; panels float on the left so the falcon stays in view
+   COLOUR school navy #0b1533, falcon gold #f5b81c, sunset orange; gate colours gold / blue / pink
+   TYPE Oswald (slide headlines) + Plus Jakarta Sans
+   LAYOUT laptop/board: panel left, falcon right; phone: panel centred over the scene */
+:root{color-scheme:dark;--navy:#0b1533;--panel:rgba(9,17,43,.9);--gold:#f5b81c;--orange:#f28c1c;--ink:#fff;--muted:#b9c3e6;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--navy);color:var(--ink);font:16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;z-index:5;pointer-events:none}
+#top{top:calc(10px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+#scores{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;background:rgba(9,17,43,.78);font-weight:800;font-size:16px;white-space:nowrap;border:1px solid var(--line)}
+.chip b{font-variant-numeric:tabular-nums}
+.chip.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+#meta{display:flex;gap:8px;align-items:center;pointer-events:auto}
+#meta .chip{font-weight:700}
+#mute{cursor:pointer;color:inherit;font:inherit}
+#qbar{top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(1000px,calc(100vw - 32px));text-align:center;font:700 clamp(22px,3vw,40px)/1.15 Oswald,sans-serif;padding:12px 20px;border-radius:16px;background:rgba(9,17,43,.72);text-shadow:0 2px 8px rgba(0,0,0,.4)}
+#ansbar{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(1200px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ans{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(9,17,43,.82);font-weight:700;font-size:clamp(14px,1.5vw,19px);line-height:1.25}
+.let{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font:700 20px Oswald,sans-serif;color:var(--navy)}
+#bonus{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+#hint{left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));font-weight:700;color:#fff;background:rgba(9,17,43,.6);padding:6px 14px;border-radius:999px;white-space:nowrap}
+.panel{position:fixed;z-index:6;left:max(4vw,16px,env(safe-area-inset-left,0px));top:calc(50% + 22px);transform:translateY(-50%);width:min(580px,calc(100vw - 32px));max-height:calc(100% - 110px);overflow:auto;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,2.4vw,32px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+@media(max-width:899px){.panel{left:50%;transform:translate(-50%,-50%)}}
+h1,h2{font-family:Oswald,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0 0 10px}
+h1{font-size:clamp(36px,4.2vw,52px)}
+h1 span{color:var(--gold)}
+h2{font-size:clamp(26px,3vw,40px)}
+p{margin:0 0 14px;color:var(--muted)}
+.lbl{font-size:14px;font-weight:700;color:var(--muted);margin:16px 0 8px}
+.segs{display:flex;flex-wrap:wrap;gap:8px}
+.seg{min-width:52px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:800 16px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.seg.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tname{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.tname input{flex:1;background:none;border:0;color:#fff;font:700 16px "Plus Jakarta Sans",sans-serif;height:42px;outline:none}
+.rules{display:grid;gap:6px;margin:18px 0;padding:0;list-style:none;font-size:15px}
+.rules li{display:flex;gap:10px;align-items:baseline}
+.rules b{color:var(--gold);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border:0;border-radius:14px;background:var(--gold);color:var(--navy);font:800 18px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.est{font-size:14px;color:var(--muted)}
+.who{display:flex;gap:10px;align-items:center;font-weight:800;font-size:18px;margin-bottom:6px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--muted)}
+.tag.gold{background:var(--gold);color:var(--navy)}
+.hq{font:700 clamp(26px,3.2vw,42px)/1.12 Oswald,sans-serif;margin:8px 0 16px}
+.opts{display:grid;gap:10px;margin-bottom:18px}
+.opt{display:flex;gap:12px;align-items:center;font-weight:700;font-size:clamp(17px,1.7vw,21px);line-height:1.25;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.timer{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.track{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.fill{height:100%;background:var(--gold);border-radius:5px}
+.secs{font:700 34px Oswald,sans-serif;font-variant-numeric:tabular-nums;width:2.2ch;text-align:right}
+.big{font:700 clamp(40px,5vw,64px)/1 Oswald,sans-serif;margin:0 0 8px}
+.ok{color:#53e08f}.bad{color:#ff7a8e}
+.pts{font-weight:800;font-size:18px;margin-bottom:14px}
+.fact{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);color:#e7ecff;margin-bottom:16px}
+.fact b{color:var(--gold)}
+.steal{margin-bottom:16px}
+.steal .seg{display:inline-flex;align-items:center;gap:8px}
+.standing{display:grid;grid-template-columns:2ch minmax(0,9em) minmax(0,1fr) auto;gap:10px 12px;align-items:center;margin:16px 0 20px;font-weight:800;font-size:18px}
+.bar{height:16px;border-radius:8px}
+.rank{font-family:Oswald,sans-serif;color:var(--muted)}
+#err{position:fixed;inset:auto 16px 16px 16px;z-index:9;color:#fff;background:#a0283c;padding:10px 14px;border-radius:12px}
+@media(max-width:600px){.names{grid-template-columns:minmax(0,1fr)}#ansbar{grid-template-columns:minmax(0,1fr);gap:6px}.ans{padding:6px 10px}#hint{display:none}}
+</style></head><body>
+
+<div id="stage"></div>
+
+<div class="hud" id="top">
+  <div id="scores"></div>
+  <div id="meta">
+    <span class="chip" id="round" hidden></span>
+    <span class="chip" id="clock" hidden>0:00</span>
+    <button class="chip" id="mute" aria-label="Sound on or off">Sound on</button>
+  </div>
+</div>
+<div class="hud" id="qbar" hidden></div>
+<div class="hud" id="hint" hidden>Pilot: steer with arrow keys or drag on the board</div>
+<div class="hud chip" id="bonus" hidden></div>
+<div class="hud" id="ansbar" hidden></div>
+
+<section class="panel" id="setup">
+  <h1>Falcon Flight <span>Challenge</span></h1>
+  <p>Teams take turns piloting the falcon. Fly through the gate with the right answer. Every question comes from this week's Falcon Flock slides.</p>
+  <div class="lbl">Teams (or Solo for one player)</div>
+  <div class="segs" id="teamCount"></div>
+  <div class="names" id="names" style="margin-top:10px"></div>
+  <div class="lbl">Questions</div>
+  <div class="segs" id="qCount"></div>
+  <div class="lbl">Huddle time before each flight</div>
+  <div class="segs" id="hCount"></div>
+  <ul class="rules">
+    <li><b>Huddle</b> The team reads the question and picks an answer together.</li>
+    <li><b>Fly</b> One pilot steers into gate A, B or C. Right answer: +100.</li>
+    <li><b>Stars +10</b> Storm clouds −10. Gates start to sway halfway through.</li>
+    <li><b>Steal +50</b> Wrong answer? Another team can steal it.</li>
+    <li><b>Golden rounds</b> The last 3 questions are worth double.</li>
+  </ul>
+  <div class="row"><button class="btn" id="startBtn">Start the flight</button><span class="est" id="est"></span></div>
+</section>
+
+<section class="panel" id="huddle" hidden></section>
+<section class="panel" id="result" hidden></section>
+<section class="panel" id="final" hidden></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const QS=[
+{t:'Dress code',q:'Which of these is NOT permitted during school hours?',c:'Blankets',w:['FSE-branded gear','A solid-color zippered jacket'],f:'Blankets are not permitted during school hours.'},
+{t:'Dress code',q:'A zippered jacket is OK when it is…',c:'Solid color with the uniform visible',w:['Any color with a big logo','Zipped all the way up'],f:'Zippered jackets: solid color, with the uniform visible.'},
+{t:'Dress code',q:'Where do heavy coats and windbreakers stay?',c:'In your locker',w:['On the back of your chair','In your backpack'],f:'Heavy outerwear stays in lockers.'},
+{t:'Dress code',q:'FSE-branded gear may…',c:'Fully cover the uniform shirt',w:['Only be worn on Fridays','Never be worn in class'],f:'FSE-branded gear may fully cover the uniform shirt.'},
+{t:'Dress code',q:'A non-FSE pullover hoodie (no zipper) is…',c:'Not permitted',w:['Permitted any day','Allowed after lunch'],f:'Pullover hoodies without zippers that are not FSE gear are not permitted.'},
+{t:'Dress code',q:'Being "Layering Ready" means you should…',c:'Keep an extra uniform shirt available',w:['Wear three jackets at once','Bring a blanket from home'],f:'Layering Ready: keep an extra uniform shirt available.'},
+{t:'This week',q:'When is the Alumni Panel for seniors?',c:'Tuesday, Dec. 8',w:['Monday, Dec. 7','Friday, Dec. 11'],f:'Alumni Panel: Tuesday, Dec. 8, for seniors.'},
+{t:'This week',q:'What time does the Alumni Panel run?',c:'11:00 AM – 1:30 PM',w:['9:00 AM – 12:00 PM','4:30 PM – 6:00 PM'],f:'The Alumni Panel runs 11:00 AM – 1:30 PM.'},
+{t:'This week',q:'Who is making a Recruiting Visit on Wednesday?',c:'Midwest Pool Management',w:['St. Vincent De Paul','MCC ATSI'],f:'Wednesday, Dec. 9: Midwest Pool Management recruiting visit.'},
+{t:'This week',q:'The Wednesday recruiting visit is about which jobs?',c:'Summer 2027 lifeguard jobs',w:['Winter coaching jobs','Cafeteria jobs'],f:'Midwest Pool Management is recruiting for Summer 2027 lifeguard jobs.'},
+{t:'This week',q:'When is the home basketball game vs. St. Vincent De Paul?',c:'Thursday, Dec. 10',w:['Wednesday, Dec. 9','Friday, Dec. 11'],f:'Home basketball is Thursday, Dec. 10.'},
+{t:'This week',q:'What time does the Varsity game start?',c:'6:00',w:['4:30','11:00'],f:'JV plays at 4:30, Varsity at 6:00.'},
+{t:'This week',q:'Which days have NO extra activities?',c:'Monday and Friday',w:['Tuesday and Thursday','Only Wednesday'],f:'Monday, Dec. 7 and Friday, Dec. 11 have no extra activities.'},
+{t:'This week',q:'When is the Senior MCC ATSI Trip?',c:'Thursday, 9:00 AM – 12:00 PM',w:['Tuesday, 11:00 AM – 1:30 PM','Friday, all day'],f:'Senior MCC ATSI Trip: Thursday, Dec. 10, 9:00 AM – 12:00 PM.'},
+{t:'Integrity',q:'Integrity means making honest choices…',c:'Even when no one is watching',w:['Only when a teacher is watching','Only when it is easy'],f:'Do What Is Right: make honest choices even when no one is watching.'},
+{t:'Integrity',q:'What does "Keep Your Word" mean?',c:'Your daily actions match your promises',w:['Never make any promises','Repeat your promise louder'],f:'Keep Your Word: align your daily actions with your promises.'},
+{t:'Integrity',q:'How do you Lead by Example?',c:'Honest words and accountable actions',w:['Being the loudest in the room','Telling others what to do'],f:'Lead by Example: build trust through honest words and accountable actions.'},
+{t:'Academics',q:'How many weeks are left in the semester?',c:'2 weeks',w:['4 weeks','6 weeks'],f:'Only 2 weeks left in the semester!'},
+{t:'Academics',q:'Where do you check your grades and missing work?',c:'PowerSchool',w:['Instagram','The lunch menu'],f:'Check PowerSchool for grades in all classes and missing or incomplete work.'},
+{t:'Academics',q:'Why should you also check Google Classroom?',c:'For work not yet uploaded to PowerSchool',w:['To see the lunch menu','To change your grades'],f:'Google Classroom shows assignments not yet uploaded to PowerSchool.'},
+{t:'Academics',q:'How should you prepare for next week\'s DAs?',c:'Every day, every class',w:['Only the night before','Only in your favorite class'],f:'Upcoming DAs: preparation every day, every class, all next week.'},
+{t:'Responsibility',q:'Schoolwork responsibility: meet deadlines and…',c:'Seek help early',w:['Wait until the last minute','Copy a friend\'s work'],f:'Schoolwork: meet deadlines and seek help early.'},
+{t:'Responsibility',q:'What does Accountability mean?',c:'Own mistakes and make things right',w:['Blame someone else','Hide the mistake'],f:'Accountability: own mistakes and make things right.'},
+{t:'Responsibility',q:'Which habit shows good Organization?',c:'Keep materials neat and plan tasks',w:['Keep everything in one messy pile','Plan nothing and hope'],f:'Organization: keep materials neat and plan tasks.'},
+{t:'Responsibility',q:'Good Class Conduct means…',c:'Listen actively and respect everyone',w:['Talk over the teacher','Respect only your friends'],f:'Class Conduct: listen actively and respect everyone.'},
+{t:'Study habits',q:'How much daily review does the slide recommend?',c:'15–20 minutes',w:['2 minutes','2 hours'],f:'15–20 minutes of daily review means no cramming!'},
+{t:'Study habits',q:'A little review every day means no ___ for you!',c:'Cramming',w:['Recess','Weekends'],f:'Daily review means no cramming.'},
+{t:'Test strategy',q:'How many times should you read a test question?',c:'Twice or even three times',w:['Once, very fast','Never, just guess'],f:'Read questions twice or even thrice and highlight key terms.'},
+{t:'Test strategy',q:'What is the first step to eliminate wrong answers?',c:'Cross out clearly incorrect choices',w:['Pick the longest answer','Always choose C'],f:'Eliminate wrong answers: cross out clearly incorrect choices first.'},
+{t:'Test strategy',q:'Stuck on a tough question? What should you do?',c:'Flag it and come back later',w:['Leave it blank forever','Stop the whole test'],f:'Pace your time: flag tough items and return later. The answer may come to you!'},
+{t:'Falcons',q:'What is our community hashtag?',c:'#StrongerTogether',w:['#SoarAlone','#FastFalcons'],f:'#StrongerTogether. Soar high, Falcons!'}
+];
+const TEAM_COLORS=['#f28c1c','#3fa9f5','#3ccf7a','#b17cff','#ff5a6e','#2fd3c7'];
+const NAMES=['Talons','Skyhawks','Thunder','Comets','Jets','Rockets'];
+const GATE_COLORS=['#f5b81c','#3fa9f5','#ff6b8a'];
+const GX=[-11,0,11],GY=5.5,FLIGHT=430;
+
+let S={teams:[],order:[],idx:0,turn:0,total:20,huddle:15,elapsed:0,phase:'setup',nTeams:4,names:NAMES.slice(),flights:0};
+let cur=null,hudLeft=0,lastTick=-1,flightPts=0,lastRes=null,muted=false,AC=null;
+
+/* ---------- sound ---------- */
+function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}}
+function tone(f,d=.12,type='sine',v=.12,f2){if(!AC||muted)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const seq=(fs,step=.09,type='triangle')=>fs.forEach((f,i)=>setTimeout(()=>tone(f,.2,type,.12),i*step*1000));
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'Sound off':'Sound on';initAudio()};
+
+/* ---------- three.js world ---------- */
+const stage=$('#stage');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){const d=document.createElement('div');d.id='err';d.textContent='This game needs 3D graphics (WebGL). Try Chrome or Edge with hardware acceleration on.';document.body.appendChild(d)}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const sky=document.createElement('canvas');sky.width=4;sky.height=256;
+{const g=sky.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#071230');gr.addColorStop(.42,'#22366e');gr.addColorStop(.72,'#e98a4a');gr.addColorStop(1,'#ffd27a');g.fillStyle=gr;g.fillRect(0,0,4,256)}
+scene.background=new THREE.CanvasTexture(sky);
+scene.fog=new THREE.Fog(0xe9955a,140,520);
+const camera=new THREE.PerspectiveCamera(62,1,.1,1200);
+scene.add(new THREE.HemisphereLight(0xc9d6ff,0x3a2440,.85));
+const sun=new THREE.DirectionalLight(0xffd29a,1.1);sun.position.set(-40,60,30);scene.add(sun);
+
+const P=400,TW=Math.PI*2/P;
+function H(x,z){const d=Math.abs(x),wall=Math.max(0,d-26);const n=Math.sin(z*TW*3+x*.07)*3+Math.cos(z*TW*5-x*.11)*2+Math.sin(z*TW*2+x*.023)*4;return wall*.9+wall*wall*.006+n*(.25+Math.min(1,wall/10)*.75+wall*.05)}
+const stops=[[0,new THREE.Color('#1d3a5c')],[.35,new THREE.Color('#5d4a86')],[.7,new THREE.Color('#d9774a')],[1,new THREE.Color('#ffc65a')]];
+function shade(t){t=Math.max(0,Math.min(1,t));for(let i=1;i<stops.length;i++)if(t<=stops[i][0]){const a=stops[i-1],b=stops[i];return a[1].clone().lerp(b[1],(t-a[0])/(b[0]-a[0]))}return stops[3][1].clone()}
+const terrMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
+function makeTerrain(){const g=new THREE.PlaneGeometry(360,P,72,80);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[];for(let i=0;i<p.count;i++){const h=H(p.getX(i),p.getZ(i));p.setY(i,h);const c=shade(h/90);col.push(c.r,c.g,c.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,terrMat);m.position.y=-14;scene.add(m);return m}
+const chunks=[0,1,2].map(i=>{const m=makeTerrain();m.position.z=-i*P;return m});
+const water=new THREE.Mesh(new THREE.PlaneGeometry(80,1400),new THREE.MeshStandardMaterial({color:0x2c6db3,roughness:.3,metalness:.4}));
+water.rotation.x=-Math.PI/2;water.position.y=-13.2;scene.add(water);
+
+const cloudMat=new THREE.MeshStandardMaterial({color:0xfff3e6,flatShading:true,roughness:1});
+const puffGeo=new THREE.IcosahedronGeometry(1,1);
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const clouds=[];
+for(let i=0;i<46;i++){const c=new THREE.Group();const k=3+Math.floor(rnd()*3);for(let j=0;j<k;j++){const m=new THREE.Mesh(puffGeo,cloudMat);const s=3+rnd()*4;m.scale.set(s*1.3,s*.8,s);m.position.set(j*4-k*2,rnd()*2,rnd()*3);c.add(m)}const side=rnd()<.5?-1:1;c.position.set(side*(18+rnd()*110),14+rnd()*40,-rnd()*700);scene.add(c);clouds.push(c)}
+
+/* falcon */
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.6},o));
+const navyM=M(0x1b2b63),whiteM=M(0xf4f1ea),goldM=M(0xf5b81c,{emissive:0x4a3000}),darkM=M(0x0a0f22),tailM=M(0xf28c1c);
+const falcon=new THREE.Group();scene.add(falcon);
+function part(geo,mat,x,y,z,sx=1,sy=1,sz=1,parent=falcon){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
+const sph=new THREE.SphereGeometry(1,12,9);
+part(sph,navyM,0,0,0,.95,.8,2.2);
+part(sph,whiteM,0,-.28,-.3,.72,.58,1.6);
+part(sph,whiteM,0,.5,-2.05,.78,.74,.85);
+part(sph,navyM,0,.78,-1.85,.8,.42,.8);
+part(sph,darkM,.38,.62,-2.6,.13,.15,.13);part(sph,darkM,-.38,.62,-2.6,.13,.15,.13);
+const beak=part(new THREE.ConeGeometry(.3,.9,6),goldM,0,.32,-2.95);beak.rotation.x=-Math.PI/2;
+const wings=[1,-1].map(s=>{const pv=new THREE.Group();pv.position.set(s*.75,.25,-.3);falcon.add(pv);const box=new THREE.BoxGeometry(1,1,1);part(box,navyM,s*2.1,0,0,4.2,.14,1.7,pv);part(box,navyM,s*3.6,0,.75,1.6,.12,.9,pv);part(box,goldM,s*4.75,0,.2,1.5,.15,1.25,pv);for(let k=0;k<3;k++)part(box,whiteM,s*(1.2+k*1.1),-.02,.95,.8,.1,.35,pv);return pv});
+const tail=part(new THREE.BoxGeometry(1,1,1),tailM,0,.1,2.5,1.5,.12,1.5);
+falcon.position.set(0,5,0);
+
+/* course objects */
+const starGeo=new THREE.OctahedronGeometry(.95,0),starMat=M(0xffd24a,{emissive:0x8a5a00,roughness:.3,metalness:.3});
+const stormGeo=new THREE.IcosahedronGeometry(1.7,0),stormMat=M(0x2a1b4a,{emissive:0x5b2fd6,emissiveIntensity:.35});
+let course=[],stars=[],storms=[],gateGrp=null,gates=[],gateZ=0,correctIdx=0,pulseIdx=-1;
+function wrap(g,text,maxW){const words=text.split(' '),lines=[];let ln='';for(const w of words){const t=ln?ln+' '+w:w;if(g.measureText(t).width>maxW&&ln){lines.push(ln);ln=w}else ln=t}lines.push(ln);return lines}
+function labelTex(letter,text,color){const c=document.createElement('canvas');c.width=1024;c.height=440;const g=c.getContext('2d');g.fillStyle='rgba(9,18,46,.93)';g.strokeStyle=color;g.lineWidth=14;g.beginPath();g.moveTo(60,12);g.arcTo(1012,12,1012,428,48);g.arcTo(1012,428,12,428,48);g.arcTo(12,428,12,12,48);g.arcTo(12,12,1012,12,48);g.closePath();g.fill();g.stroke();g.fillStyle=color;g.beginPath();g.arc(120,220,80,0,7);g.fill();g.fillStyle='#0b1533';g.font='700 116px Oswald, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(letter,120,226);g.textAlign='left';let fs=80,lines;do{g.font=`800 ${fs}px "Plus Jakarta Sans", sans-serif`;lines=wrap(g,text,740);fs-=4}while((lines.length>3||lines.some(l=>g.measureText(l).width>740))&&fs>36);const lh=fs*1.18,top=220-(lines.length-1)*lh/2;g.fillStyle='#fff';lines.forEach((l,i)=>g.fillText(l,236,top+i*lh));const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function letterTex(letter,color){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=color;g.globalAlpha=.85;g.font='700 200px Oswald, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(letter,128,140);return new THREE.CanvasTexture(c)}
+function clearCourse(){course.forEach(o=>{scene.remove(o);o.traverse(m=>{if(m.material&&m.material.map){m.material.map.dispose();m.material.dispose()}})});course=[];stars=[];storms=[];gates=[];gateGrp=null;pulseIdx=-1}
+function spawnCourse(){clearCourse();const z0=falcon.position.z;gateZ=z0-FLIGHT;gateGrp=new THREE.Group();gateGrp.position.z=gateZ;scene.add(gateGrp);course.push(gateGrp);
+ cur.opts.forEach((o,i)=>{const col=GATE_COLORS[i],L='ABC'[i];const g=new THREE.Group();g.position.set(GX[i],GY,0);const rm=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35,roughness:.35,metalness:.25,fog:false});const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.5,12,48),rm);g.add(ring);const lm=new THREE.Mesh(new THREE.PlaneGeometry(10.2,4.4),new THREE.MeshBasicMaterial({map:labelTex(L,o.text,col),transparent:true,fog:false,depthWrite:false}));lm.position.y=7;g.add(lm);const lt=new THREE.Mesh(new THREE.PlaneGeometry(3.6,3.6),new THREE.MeshBasicMaterial({map:letterTex(L,col),transparent:true,fog:false,depthWrite:false,side:THREE.DoubleSide}));g.add(lt);gateGrp.add(g);gates.push({g,ring,rm})});
+ const n=14,span=FLIGHT-120,ph=Math.random()*6;for(let k=0;k<n;k++){const s=new THREE.Mesh(starGeo,starMat);s.position.set(Math.sin(k*.65+ph)*10,5+Math.sin(k*1.1+ph)*3.2,z0-50-k*span/(n-1));scene.add(s);course.push(s);stars.push(s)}
+ const ns=S.idx<3?0:(S.idx>=Math.floor(S.total/2)?6:3);for(let k=0;k<ns;k++){const s=new THREE.Mesh(stormGeo,stormMat);s.position.set(-12+Math.random()*24,2+Math.random()*7,z0-90-Math.random()*(FLIGHT-170));scene.add(s);course.push(s);storms.push(s)}}
+
+/* particles */
+const pGeo=new THREE.BoxGeometry(.35,.35,.35),pMats={};let parts=[];
+function burst(pos,color,n=36,sp=14){const mat=pMats[color]||(pMats[color]=new THREE.MeshBasicMaterial({color,fog:false}));for(let i=0;i<n;i++){const m=new THREE.Mesh(pGeo,mat);m.position.copy(pos);const v=new THREE.Vector3(Math.random()-.5,Math.random()-.3,Math.random()-.5).normalize().multiplyScalar(sp*(.4+Math.random()*.8));scene.add(m);parts.push({m,v,life:1.2})}}
+
+/* ---------- input ---------- */
+const keys={},tgt={x:0,y:5};
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if(e.target.tagName==='INPUT')return;if(k===' '||k==='Enter'){const b={huddle:'#flyBtn',result:'#nextBtn'}[S.phase];if(b&&$(b)){e.preventDefault();$(b).click()}}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault()});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+function pointer(e){if(S.phase!=='fly')return;tgt.x=(e.clientX/innerWidth*2-1)*15;tgt.y=1+(1-e.clientY/innerHeight)*10}
+stage.addEventListener('pointerdown',pointer);stage.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)pointer(e)});
+
+/* ---------- UI ---------- */
+function renderScores(){const on=['huddle','fly','pass','result'].includes(S.phase);$('#scores').innerHTML=S.teams.map((t,i)=>`<span class="chip ${on&&i===S.turn?'on':''}"><span class="dot" style="background:${t.color}"></span>${esc(t.name)} <b>${t.score}</b></span>`).join('');const r=$('#round');r.hidden=!on;r.textContent=`Round ${Math.min(S.idx+1,S.total)} / ${S.total}`;$('#clock').hidden=S.phase==='setup'}
+function show(id){['setup','huddle','result','final'].forEach(p=>$('#'+p).hidden=p!==id)}
+function renderSetup(){
+ const seg=(arr,val,key)=>arr.map(n=>`<button class="seg ${n===val?'on':''}" data-k="${key}" data-v="${n}">${n}${key==='huddle'?' s':''}</button>`).join('');
+ $('#teamCount').innerHTML=seg([1,2,3,4,5,6],S.nTeams,'nTeams');$('#teamCount').firstElementChild.textContent='Solo';$('#qCount').innerHTML=seg([12,20,31],S.total,'total');$('#hCount').innerHTML=seg([10,15,20],S.huddle,'huddle');
+ $('#qCount').lastElementChild.textContent='All 31';
+ $('#names').innerHTML=Array.from({length:S.nTeams},(_,i)=>`<label class="tname"><span class="dot" style="background:${TEAM_COLORS[i]}"></span><input id="tn${i}" maxlength="16" value="${esc(S.names[i])}" aria-label="Team ${i+1} name"></label>`).join('');
+ $('#names').querySelectorAll('input').forEach((inp,i)=>inp.oninput=()=>S.names[i]=inp.value);
+ $('#est').textContent=`About ${Math.round(S.total*(S.huddle+30)/60)} minutes`;
+ document.querySelectorAll('#setup .seg').forEach(b=>b.onclick=()=>{S[b.dataset.k]=+b.dataset.v;renderSetup()});
+}
+$('#startBtn').onclick=()=>{initAudio();S.teams=S.names.slice(0,S.nTeams).map((n,i)=>({name:(n||'').trim()||NAMES[i],color:TEAM_COLORS[i],score:0}));S.order=shuffle(QS.map((_,i)=>i)).slice(0,S.total);S.idx=0;S.turn=0;S.elapsed=0;S.flights=0;seq([392,523,659,784]);showHuddle()};
+
+function buildCur(){const q=QS[S.order[S.idx]];cur={...q,opts:shuffle([{text:q.c,ok:true},...q.w.map(t=>({text:t,ok:false}))])};correctIdx=cur.opts.findIndex(o=>o.ok)}
+const golden=()=>S.idx>=S.total-3;
+function showHuddle(){S.phase='huddle';buildCur();hudLeft=S.huddle;lastTick=-1;const t=S.teams[S.turn];
+ $('#huddle').innerHTML=`<div class="who"><span class="dot" style="background:${t.color};width:16px;height:16px"></span>${esc(t.name)}, you're flying!<span class="tag">${esc(cur.t)}</span>${golden()?'<span class="tag gold">Golden round ×2</span>':''}</div>
+ <div class="hq">${esc(cur.q)}</div>
+ <div class="opts">${cur.opts.map((o,i)=>`<div class="opt"><span class="let" style="background:${GATE_COLORS[i]}">${'ABC'[i]}</span>${esc(o.text)}</div>`).join('')}</div>
+ <div class="timer"><div class="track"><div class="fill" id="hfill" style="width:100%"></div></div><span class="secs" id="hsecs">${S.huddle}</span></div>
+ <div class="row"><button class="btn" id="flyBtn">Fly now</button><span class="est">${S.teams.length>1?'Pick a pilot. ':''}The flight starts when time runs out.</span></div>`;
+ $('#flyBtn').onclick=launch;['#qbar','#ansbar','#bonus','#hint'].forEach(s=>$(s).hidden=true);show('huddle');renderScores()}
+function launch(){if(S.phase!=='huddle')return;S.phase='fly';flightPts=0;show(null);spawnCourse();tgt.x=falcon.position.x;tgt.y=falcon.position.y;
+ $('#qbar').textContent=cur.q;$('#qbar').hidden=false;
+ $('#ansbar').innerHTML=cur.opts.map((o,i)=>`<div class="ans"><span class="let" style="background:${GATE_COLORS[i]}">${'ABC'[i]}</span>${esc(o.text)}</div>`).join('');$('#ansbar').hidden=false;
+ $('#bonus').hidden=false;$('#bonus').textContent='Stars +0';$('#hint').hidden=S.flights>=3;S.flights++;tone(220,.5,'sawtooth',.06,660)}
+function evaluate(){const gx=gateGrp.position.x;let ch=0,best=1e9;GX.forEach((x,i)=>{const d=Math.abs(falcon.position.x-(gx+x));if(d<best){best=d;ch=i}});
+ const ok=cur.opts[ch].ok,mult=golden()?2:1,pts=ok?100*mult:0,t=S.teams[S.turn];t.score=Math.max(0,t.score+pts+flightPts);
+ lastRes={ok,pts,fp:flightPts,ch,mult};S.phase='pass';const gp=new THREE.Vector3();gates[ch].g.getWorldPosition(gp);
+ if(ok){burst(gp,GATE_COLORS[ch],70,18);burst(gp,'#ffffff',30,12);seq([523,659,784,1046])}else{burst(gp,'#ff4d6a',40,10);tone(220,.45,'sawtooth',.12,110);pulseIdx=correctIdx}
+ gates[ch].rm.emissiveIntensity=1;renderScores();setTimeout(showResult,1100)}
+function showResult(){S.phase='result';['#qbar','#ansbar','#bonus','#hint'].forEach(s=>$(s).hidden=true);const r=lastRes,t=S.teams[S.turn],L='ABC'[correctIdx],last=S.idx>=S.total-1;
+ const others=S.teams.map((x,i)=>({x,i})).filter(o=>o.i!==S.turn);
+ $('#result').innerHTML=`<div class="big ${r.ok?'ok':'bad'}">${r.ok?'Correct!':'Not quite'}</div>
+ <div class="pts">${esc(t.name)}: ${r.ok?`+${r.pts} answer${r.mult>1?' (×2)':''}`:'+0 answer'} · ${r.fp>=0?'+':'−'}${Math.abs(r.fp)} flight</div>
+ <div class="opt" style="margin-bottom:12px"><span class="let" style="background:${GATE_COLORS[correctIdx]}">${L}</span>${esc(cur.c)}</div>
+ <div class="fact"><b>From the slides:</b> ${esc(cur.f)}</div>
+ ${!r.ok&&others.length?`<div class="steal"><div class="lbl" style="margin-top:0">Did another team know it? Award a steal (+${50*r.mult}):</div><div class="segs">${others.map(o=>`<button class="seg" data-i="${o.i}"><span class="dot" style="background:${o.x.color}"></span>${esc(o.x.name)}</button>`).join('')}</div></div>`:''}
+ <button class="btn" id="nextBtn">${last?'See final standings':'Next flight'}</button>`;
+ $('#result').querySelectorAll('.steal .seg').forEach(b=>b.onclick=()=>{S.teams[+b.dataset.i].score+=50*r.mult;$('#result').querySelectorAll('.steal .seg').forEach(x=>{x.disabled=true;x.style.opacity=x===b?1:.4});b.classList.add('on');seq([659,880]);renderScores()});
+ $('#nextBtn').onclick=next;show('result')}
+function next(){S.idx++;S.turn=(S.turn+1)%S.teams.length;if(S.idx>=S.total)showFinal();else showHuddle()}
+function showFinal(){S.phase='final';clearCourse();const rk=S.teams.slice().sort((a,b)=>b.score-a.score),mx=Math.max(1,rk[0].score);
+ $('#final').innerHTML=`<h2>Soar high, <span style="color:${rk[0].color}">${esc(rk[0].name)}</span>!</h2><p>Final standings after ${S.total} flights.</p>
+ <div class="standing">${rk.map((t,i)=>`<span class="rank">${i+1}</span><span>${esc(t.name)}</span><div class="bar" style="width:${Math.max(4,t.score/mx*100)}%;background:${t.color}"></div><b style="font-variant-numeric:tabular-nums">${t.score}</b>`).join('')}</div>
+ <p style="color:#fff;font-weight:700">#StrongerTogether. Check PowerSchool and Google Classroom before the semester ends!</p>
+ <div class="row"><button class="btn" id="againBtn">Play again</button></div>`;
+ $('#againBtn').onclick=()=>{S.phase='setup';S.teams=[];renderScores();renderSetup();show('setup')};show('final');renderScores();seq([523,659,784,1046,1318],.12)}
+
+/* ---------- loop ---------- */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let last=performance.now(),time=0,clk=0,conf=0;const camT=new THREE.Vector3(),look=new THREE.Vector3(0,5,-20);
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+ if(S.phase!=='setup'&&S.phase!=='final'){S.elapsed+=dt;if((clk+=dt)>.25){clk=0;const s=Math.floor(S.elapsed);$('#clock').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}}
+ const fly=S.phase==='fly',f=falcon.position,px=f.x,py=f.y;
+ f.z-=(fly?40:S.phase==='pass'?32:22)*dt;
+ if(fly){const dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);tgt.x+=dx*26*dt;tgt.y+=dy*16*dt}
+ else if(S.phase!=='pass'){tgt.x=Math.sin(time*.35)*3;tgt.y=5+Math.sin(time*.8)*1.2}
+ tgt.x=Math.max(-15,Math.min(15,tgt.x));tgt.y=Math.max(1,Math.min(11,tgt.y));
+ const k=1-Math.exp(-dt*(fly?5:2));f.x+=(tgt.x-f.x)*k;f.y+=(tgt.y-f.y)*k;
+ const vx=(f.x-px)/dt,vy=(f.y-py)/dt;falcon.rotation.z+=(Math.max(-.8,Math.min(.8,-vx*.05))-falcon.rotation.z)*.15;falcon.rotation.x+=(Math.max(-.4,Math.min(.4,vy*.04))-falcon.rotation.x)*.15;
+ const fl=Math.sin(time*(fly?10:6));wings[0].rotation.z=fl*.38;wings[1].rotation.z=-fl*.38;
+ if(S.teams[S.turn])tailM.color.set(S.teams[S.turn].color);
+ const cruise=!fly&&S.phase!=='pass',shift=cruise&&innerWidth>=900?-7:0,dist=camera.aspect<1?21:13;
+ camT.set(f.x*.75+shift,f.y+3.4,0);const ck=1-Math.exp(-dt*3);camera.position.x+=(camT.x-camera.position.x)*ck;camera.position.y+=(camT.y-camera.position.y)*ck;camera.position.z=f.z+dist;
+ look.x+=(f.x*.6+shift-look.x)*ck;look.y+=(f.y+.8-look.y)*ck;look.z=f.z-22;camera.lookAt(look);
+ chunks.forEach(c=>{if(c.position.z-P/2>camera.position.z+20)c.position.z-=P*3});water.position.z=f.z-500;
+ clouds.forEach(c=>{if(c.position.z>camera.position.z+40)c.position.z-=760});
+ stars.forEach(s=>{if(!s.visible)return;s.rotation.y+=dt*3;if((fly||S.phase==='pass')&&s.position.distanceTo(f)<2.6){s.visible=false;flightPts+=10;burst(s.position,'#ffd24a',14,8);tone(988,.08,'triangle',.1,1480);$('#bonus').textContent=`Stars ${flightPts>=0?'+':'−'}${Math.abs(flightPts)}`}});
+ storms.forEach(s=>{if(!s.visible)return;s.rotation.x+=dt;s.rotation.y+=dt*1.4;if(fly&&s.position.distanceTo(f)<2.9){s.visible=false;flightPts-=10;burst(s.position,'#8a5cff',24,10);tone(110,.25,'square',.08,70);camera.position.x+=.8;$('#bonus').textContent=`Stars ${flightPts>=0?'+':'−'}${Math.abs(flightPts)}`}});
+ if(gateGrp){if(S.idx>=Math.floor(S.total/2)&&(fly||S.phase==='pass'))gateGrp.position.x=Math.sin(time*1.1)*3.2;gates.forEach((g,i)=>{g.ring.rotation.z+=dt*.4;if(i===pulseIdx){const s=1+Math.sin(time*8)*.12;g.g.scale.set(s,s,s);g.rm.emissiveIntensity=1}})}
+ if(fly&&f.z<=gateZ)evaluate();
+ parts=parts.filter(p=>{p.life-=dt;if(p.life<=0){scene.remove(p.m);return false}p.v.y-=9*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*6;p.m.scale.setScalar(Math.max(.05,p.life));return true});
+ if(S.phase==='huddle'){hudLeft-=dt;const s=Math.ceil(Math.max(0,hudLeft));const fe=$('#hfill');if(fe){fe.style.width=Math.max(0,hudLeft/S.huddle*100)+'%';$('#hsecs').textContent=s}if(s<=3&&s!==lastTick&&s>0){lastTick=s;tone(660,.06,'square',.06)}if(hudLeft<=0)launch()}
+ if(S.phase==='final'&&(conf+=dt)>.35){conf=0;const t=S.teams[Math.floor(Math.random()*S.teams.length)];if(t)burst(new THREE.Vector3(f.x+(Math.random()-.3)*16,f.y+4+Math.random()*6,f.z-10-Math.random()*20),t.color,30,10)}
+ renderer.render(scene,camera);requestAnimationFrame(loop)}
+
+function start(data){if(data&&data.S&&data.S.teams&&data.S.teams.length&&data.S.phase!=='setup'&&data.S.phase!=='final'){S=data.S;S.phase='x';showHuddle()}else{renderSetup();show('setup')}renderScores();requestAnimationFrame(loop)}
+window.claude?.hot?.snapshot?.(()=>({S:JSON.parse(JSON.stringify(S))}));
+const boot=()=>window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(boot,boot);
+}
+</script>
+</body></html>
